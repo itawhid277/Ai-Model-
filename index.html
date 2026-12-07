@@ -108,12 +108,6 @@ textarea.ced,textarea.ced:focus{display:block;width:100%;min-height:280px;max-he
  <div class="card">
   <h2>🔑 API Key</h2>
   <textarea id="keyIn" rows="1" placeholder="Key পেস্ট করুন"></textarea>
-  <details id="man"><summary>✋ ম্যানুয়াল সেটআপ</summary>
-   <select id="mP"><option value="auto">⚡ অটো (নিজে চিনে নেবে)</option><option value="openai">ChatGPT (OpenAI)</option><option value="gemini">Gemini</option><option value="anthropic">Claude</option><option value="deepseek">DeepSeek</option><option value="groq">Groq</option><option value="openrouter">OpenRouter</option><option value="mistral">Mistral</option><option value="xai">Grok (xAI)</option><option value="together">Together</option><option value="perplexity">Perplexity</option><option value="cerebras">Cerebras</option><option value="nvidia">NVIDIA</option><option value="sambanova">SambaNova</option><option value="fireworks">Fireworks</option><option value="huggingface">HuggingFace</option><option value="moonshot">Moonshot (Kimi)</option><option value="cohere">Cohere</option><optgroup label="আরও প্রিসেট"><option value="p:deepinfra">DeepInfra</option><option value="p:hyperbolic">Hyperbolic</option><option value="p:siliconflow">SiliconFlow</option><option value="p:qwen">Qwen (Alibaba)</option><option value="p:zhipu">Zhipu GLM</option><option value="p:novita">Novita</option><option value="p:github">GitHub Models</option><option value="p:ollama">Ollama (লোকাল)</option><option value="p:lmstudio">LM Studio (লোকাল)</option></optgroup><option value="custom">🔧 যেকোনো অন্য AI (Custom Endpoint)</option></select>
-   <input id="mM" placeholder="মডেলের নাম (ঐচ্ছিক, কমা দিয়ে একাধিক)">
-   <input id="mE" placeholder="Endpoint URL (Custom ও প্রিসেটের জন্য)">
-   <select id="mF"><option value="openai">OpenAI ফরম্যাট (বেশিরভাগ AI)</option><option value="anthropic">Claude ফরম্যাট</option><option value="gemini">Gemini ফরম্যাট</option></select>
-  </details>
   <button id="add">যোগ করুন</button>
   <label class="rem"><input type="checkbox" id="rem" checked> মনে রাখুন</label>
   <div id="st"></div>
@@ -153,6 +147,12 @@ fireworks:{n:'Fireworks',base:'https://api.fireworks.ai/inference/v1',pref:['acc
 huggingface:{n:'HuggingFace',base:'https://router.huggingface.co/v1',pref:['meta-llama/Llama-3.3-70B-Instruct']},
 moonshot:{n:'Moonshot',base:'https://api.moonshot.ai/v1',pref:['kimi-k2-0905-preview']},
 cohere:{n:'Cohere',base:'https://api.cohere.ai/compatibility/v1',pref:['command-a-03-2025']},
+deepinfra:{n:'DeepInfra',base:'https://api.deepinfra.com/v1/openai',pref:['meta-llama/Meta-Llama-3.1-70B-Instruct']},
+hyperbolic:{n:'Hyperbolic',base:'https://api.hyperbolic.xyz/v1',pref:['meta-llama/Llama-3.3-70B-Instruct']},
+siliconflow:{n:'SiliconFlow',base:'https://api.siliconflow.com/v1',pref:['Qwen/Qwen2.5-7B-Instruct']},
+novita:{n:'Novita',base:'https://api.novita.ai/v3/openai',pref:['meta-llama/llama-3.3-70b-instruct']},
+zhipu:{n:'Zhipu GLM',base:'https://open.bigmodel.cn/api/paas/v4',pref:['glm-4-flash']},
+qwen:{n:'Qwen (Alibaba)',base:'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',pref:['qwen-plus']},
 custom:{n:'Custom',nolist:true,pref:[]},unknown:{n:'অজানা AI'}};
 const EMPTY='<div class=\"empty\"><div class=\"big\">💬</div></div>';
 let pin='';try{pin=localStorage.getItem('aic_pin')||''}catch(e){}
@@ -192,8 +192,8 @@ function guess(k){
  if(k.startsWith('sk-ant-'))return['anthropic'];if(k.startsWith('sk-or-'))return['openrouter'];
  if(k.startsWith('AIza'))return['gemini'];if(k.startsWith('gsk_'))return['groq'];
  if(k.startsWith('xai-'))return['xai'];if(k.startsWith('pplx-'))return['perplexity'];
- if(k.startsWith('csk-'))return['cerebras'];if(k.startsWith('nvapi-'))return['nvidia'];if(k.startsWith('hf_'))return['huggingface'];if(k.startsWith('fw_'))return['fireworks'];
- return['openai','openrouter','deepseek','mistral','together','groq','xai','cerebras','nvidia','sambanova','fireworks','huggingface','moonshot','cohere','gemini','anthropic']}
+ if(k.startsWith('sk-proj-')||k.startsWith('sk-svcacct-'))return['openai'];if(/^[0-9a-f]{32}\.[A-Za-z0-9]{8,}$/.test(k))return['zhipu'];if(k.startsWith('csk-'))return['cerebras'];if(k.startsWith('nvapi-'))return['nvidia'];if(k.startsWith('hf_'))return['huggingface'];if(k.startsWith('fw_'))return['fireworks'];
+ return['openai','openrouter','deepseek','mistral','together','groq','xai','cerebras','nvidia','sambanova','fireworks','huggingface','moonshot','cohere','deepinfra','hyperbolic','siliconflow','novita','zhipu','qwen','gemini','anthropic']}
 const DEF_SYS=`You are a world-class senior front-end engineer and UI/UX designer. Reply in the user's language (Bengali if they write Bengali).
 Only when the user clearly asks to build an app, website, game or tool (never for greetings or simple questions): output ONE complete, self-contained HTML file in a single \`\`\`html block (inline CSS and JS, no build step; use a CDN only if truly essential). Never truncate or abbreviate the code. One or two short lines before the code, nothing long after.
 DESIGN QUALITY (mandatory): mobile-first and fully responsive; modern, polished, professional look like a real shipped product; define a harmonious color palette and spacing scale as CSS variables (8px grid); clear type hierarchy with a system font stack (add 'Noto Sans Bengali'); generous whitespace; rounded corners, soft shadows, subtle gradients; tap targets at least 44px; smooth transitions plus hover/active/focus states; style every input, button, table and card (no default browser look); icons via inline SVG or emoji; sensible empty/loading/error states; realistic content (no lorem ipsum); good contrast; support dark mode with prefers-color-scheme.
@@ -209,8 +209,8 @@ function pick(pid,list,raw){
  const L=list||[],p=P[pid];
  if(pid==='custom'&&!L.length)return[];
  if(pid==='gemini'){
-  const c=L.filter(x=>/^gemini-/.test(x)&&/flash/.test(x)&&!/tts|image|live|audio|thinking|exp|robotics|computer|embed|-\d{3}$/.test(x));
-  c.sort((a,b)=>ver(b)-ver(a)||T(/lite/,a)-T(/lite/,b)||T(/preview/,a)-T(/preview/,b));
+  const c=L.filter(x=>/^(gemini|gemma)-/.test(x)&&!/tts|image|imagen|veo|live|audio|native|robotics|computer|embed|aqa|vision|learnlm/.test(x));
+  c.sort((a,b)=>T(/gemma/,a)-T(/gemma/,b)||ver(b)-ver(a)||T(/lite/,a)-T(/lite/,b)||T(/preview|exp/,a)-T(/preview|exp/,b));
   return(c.length?c:['gemini-2.5-flash','gemini-2.5-flash-lite']).slice(0,MAXM)}
  if(pid==='anthropic'){
   const h=L.find(x=>/haiku/.test(x)),s2=L.find(x=>/sonnet/.test(x)),o=[h,s2,L.find(x=>/opus/.test(x))].filter(Boolean);
@@ -241,12 +241,11 @@ function pick(pid,list,raw){
 
 let freeOnly=true;
 function isFree(k,m){const p=k.pid;
- if(p==='openrouter')return /:free$/.test(m);
- if(p==='gemini')return /flash/.test(m);
+ if(p==='openrouter')return /:free$/.test(m)||/^openrouter\/(auto|free)/.test(m);
+ if(p==='gemini')return !/-pro/.test(m);
  if(p==='openai')return /mini|nano/.test(m);
- if(['groq','cerebras','sambanova','nvidia','huggingface','mistral'].includes(p))return true;
- if(p==='custom')return /localhost|127\.0\.0\.1|github|ollama|lmstudio|cloudflare/i.test((k.endpoint||'')+(k.label||''));
- return false}
+ if(['anthropic','xai','perplexity'].includes(p))return false;
+ return true}
 function units(all){const a=keys.filter(k=>!k.dead&&k.models&&k.models.length),fo=freeOnly&&!all,L=k=>(fo?k.models.filter(m=>isFree(k,m)):k.models),
  mx=Math.max(0,...a.map(k=>L(k).length)),o=[];
  for(let i=0;i<mx;i++)a.forEach(k=>{const l=L(k);if(l[i])o.push({k,model:l[i]})});
@@ -651,7 +650,7 @@ async function connect(k,force){
  const res=await Promise.all(c.map(pid=>probe(pid,k.key,k))),i=res.findIndex(r=>r.ok);
  if(i<0){k.dead=true;k.st='bad';
   if(c.length===1){const r=res[0];k.why=r.net?'নেট বা CORS সমস্যা (এই AI ব্রাউজার থেকে ব্লক হতে পারে)':'HTTP '+r.status+(r.msg?': '+r.msg:'')}
-  else{const nn=res.filter(r=>r.net).length;k.why='কোন AI-র Key চেনা যায়নি ('+res.map((r,x)=>P[c[x]].n+' '+(r.net?'ERR':r.status)).slice(0,5).join(', ')+')'+(nn?' · '+nn+'টি AI নেট/CORS-এ ব্লক':'')+' — ✋ ম্যানুয়াল সেটআপে AI বেছে নিন'}
+  else{const nn=res.filter(r=>r.net).length;k.why='কোন AI-র Key চেনা যায়নি ('+res.map((r,x)=>P[c[x]].n+' '+(r.net?'ERR':r.status)).slice(0,5).join(', ')+')'+(nn?' · '+nn+'টি AI নেট/CORS-এ ব্লক':'')+' — Key ঠিক আছে কিনা দেখুন'}
   render();return false}
  const pid=c[i];let list=res[i].models,raw=res[i].raw;
  if(pid==='custom'&&!(list&&list.length)&&!(k.manual&&k.manual.length)&&!(k.models&&k.models.length)){k.dead=true;k.st='bad';k.why='মডেলের নাম দিন (এই সার্ভার মডেলের তালিকা দেয়নি)';render();return false}
@@ -661,16 +660,15 @@ async function connect(k,force){
 async function addKeys(){
  const arr=[...new Set($('keyIn').value.split(/[\s,]+/).map(x=>x.trim().replace(/^bearer$/i,'')).filter(Boolean))];if(!arr.length)return;
  const st=$('st'),nk=[];
- const mp0=$('mP').value,pre=mp0.startsWith('p:')?PRESETS[mp0.slice(2)]:null,mp=pre?'custom':mp0,mf=pre?(pre.fmt||'openai'):$('mF').value,mm=$('mM').value.split(/[\s,]+/).map(x=>x.trim()).filter(Boolean),me=$('mE').value.trim()||(pre?pre.url:'');
- if(mp==='custom'&&!me){st.textContent='Endpoint URL দিন';return}
+ const mp='auto',mm=[];
  for(const key of arr){if(keys.some(k=>k.key===key))continue;
   const cf=key.match(/^([0-9a-f]{32})[:|](.+)$/i);
   if(cf){if(keys.some(k=>k.key===cf[2]))continue;const k={id:++uid,pid:'custom',key:cf[2],models:[],dead:false,st:'check',manual:mm.length?mm:['@cf/meta/llama-3.3-70b-instruct-fp8-fast'],endpoint:'https://api.cloudflare.com/client/v4/accounts/'+cf[1]+'/ai/v1',fmt:'openai',label:'Cloudflare'};keys.push(k);nk.push(k);continue}
   const g=guess(key);
-  const k={id:++uid,pid:mp!=='auto'?mp:(g.length===1?g[0]:'unknown'),key,models:[],dead:false,st:'check',manual:mm,endpoint:mp==='custom'?me:'',fmt:mp==='custom'?mf:'',label:mp==='custom'?(pre?pre.n:hostOf(me)):''};keys.push(k);nk.push(k)}
+  const k={id:++uid,pid:g.length===1?g[0]:'unknown',key,models:[],dead:false,st:'check',manual:[],endpoint:'',fmt:'',label:''};keys.push(k);nk.push(k)}
  if(!nk.length){st.textContent='এই Key আগেই দেওয়া আছে';return}
- $('keyIn').value='';$('keyIn').style.height='auto';$('mM').value='';$('mE').value='';$('mP').value='auto';$('mF').value='openai';render();st.textContent='🔍 কানেক্ট করা হচ্ছে…';
- const r=await Promise.all(nk.map(connect));save();
+ $('keyIn').value='';$('keyIn').style.height='auto';render();st.textContent='🔍 কানেক্ট করা হচ্ছে…';
+ const r=[];for(let i=0;i<nk.length;i+=4){r.push(...await Promise.all(nk.slice(i,i+4).map(k=>connect(k))));st.textContent='🔍 কানেক্ট করা হচ্ছে… '+Math.min(i+4,nk.length)+'/'+nk.length}save();
  const ok=r.filter(Boolean).length,bad=r.length-ok;
  st.textContent=(ok?'✅ '+ok+'টি কানেক্ট হয়েছে':'')+(ok&&bad?' · ':'')+(bad?'❌ '+bad+'টি কানেক্ট হয়নি (লাল কার্ড দেখুন)':'');
  if(ok&&!bad)setTimeout(()=>show('chat'),900)}
@@ -699,11 +697,11 @@ function render(){
    if(!free&&us.length){s='⏳ কানেক্টেড · লিমিট '+Math.ceil(Math.min(...waits)/1000)+'s';c='wait'}
    else if(cur&&cur.k===k){s='✅ কানেক্টেড · ব্যবহার হচ্ছে';c='on'}
    else{s='✅ কানেক্টেড · ব্যাকআপ';c='on'}}
-  return '<div class="kcard '+c+'"><div class="kt"><b>'+(k.manual&&k.manual.length?'✋ ':'')+nm(k)+'</b><span class="badge '+c+'">'+s+'</span></div><div class="km">'+(c==='bad'&&k.why?esc(k.why):'••••••••••••'+(k.models&&k.models.length?' · '+k.models.length+'টি মডেল: '+k.models.slice(0,2).join(', ')+(k.models.length>2?' …':''):''))+'</div>'+(c==='bad'||c==='check'||!statLine(k)?'':'<div class="tk2">📊 '+statLine(k)+'</div>')+'<button class="del" data-id="'+k.id+'">মুছুন</button></div>'}).join('')
+  return '<div class="kcard '+c+'"><div class="kt"><b>'+nm(k)+'</b><span class="badge '+c+'">'+s+'</span></div><div class="km">'+(c==='bad'&&k.why?esc(k.why):'••••••••••••'+(k.models&&k.models.length?' · '+k.models.length+'টি মডেল: '+k.models.slice(0,2).join(', ')+(k.models.length>2?' …':''):''))+'</div>'+(c==='bad'||c==='check'||!statLine(k)?'':'<div class="tk2">📊 '+statLine(k)+'</div>')+'<button class="del" data-id="'+k.id+'">মুছুন</button></div>'}).join('')
  :'<div class="none">এখনো কোনো Key নেই</div>'}
 
 $('kl').onclick=e=>{const id=e.target.dataset&&e.target.dataset.id;if(!id)return;keys=keys.filter(k=>k.id!=id);save();render()};
-$('add').onclick=addKeys;$('n-chat').onclick=()=>show('chat');$('n-keys').onclick=()=>show('keys');$('send').onclick=send;$('rem').onchange=save;$('msel').onchange=()=>{pin=$('msel').value;try{localStorage.setItem('aic_pin',pin)}catch(e){}selSig=''};$('keyIn').oninput=function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px'};$('mP').onchange=()=>{const v=$('mP').value;if(v.startsWith('p:')&&PRESETS[v.slice(2)])$('mE').value=PRESETS[v.slice(2)].url;else if(v!=='custom')$('mE').value=''};$('sysIn').value=SYS;$('sysIn').oninput=()=>{SYS=$('sysIn').value;try{localStorage.setItem('aic_sys',SYS)}catch(e){}};$('sysReset').onclick=()=>{SYS=DEF_SYS;$('sysIn').value=SYS;try{localStorage.removeItem('aic_sys')}catch(e){}};$('pvx').onclick=()=>{$('pv').hidden=true;$('pvf').srcdoc=''};
+$('add').onclick=addKeys;$('n-chat').onclick=()=>show('chat');$('n-keys').onclick=()=>show('keys');$('send').onclick=send;$('rem').onchange=save;$('msel').onchange=()=>{pin=$('msel').value;try{localStorage.setItem('aic_pin',pin)}catch(e){}selSig=''};$('keyIn').oninput=function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px'};$('sysIn').value=SYS;$('sysIn').oninput=()=>{SYS=$('sysIn').value;try{localStorage.setItem('aic_sys',SYS)}catch(e){}};$('sysReset').onclick=()=>{SYS=DEF_SYS;$('sysIn').value=SYS;try{localStorage.removeItem('aic_sys')}catch(e){}};$('pvx').onclick=()=>{$('pv').hidden=true;$('pvf').srcdoc=''};
 $('recheck').onclick=async()=>{await Promise.all(keys.map(connect));save()};
 let wipeT=0;$('wipe').onclick=function(){if(!wipeT){this.textContent='নিশ্চিত? আবার চাপুন';wipeT=setTimeout(()=>{wipeT=0;this.textContent='সব Key মুছুন'},3000);return}clearTimeout(wipeT);wipeT=0;this.textContent='সব Key মুছুন';keys=[];cool={};save();render()};
 $('n-hist').onclick=()=>show('hist');$('nc2').onclick=newChat;
