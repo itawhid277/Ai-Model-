@@ -62,7 +62,7 @@ button:active{opacity:.8}
 .kcard{background:#f6f8fc;border:1px solid #e1e6f2;border-radius:14px;padding:12px;margin-top:10px;position:relative}
 .kt{display:flex;justify-content:space-between;align-items:center;gap:8px}.kt b{font-size:17px}
 .km{font-size:13px;color:#6b7893;margin:4px 0 8px;word-break:break-all}
-.km{line-height:1.4}.kcard.bad .km{color:#b91c1c;font-weight:600}
+.km{line-height:1.4}.km details{margin-top:4px}.km summary{cursor:pointer;color:#4f46e5;font-weight:600}.mlist{max-height:220px;overflow:auto;margin-top:6px;display:flex;flex-direction:column;gap:4px}.mi{text-align:left;border:1px solid #dbe3f3;background:#fff;border-radius:10px;padding:8px 10px;font-size:12px;color:#334155;word-break:break-all}.mi.sel{background:#e0e7ff;border-color:#4f46e5;font-weight:700}.kcard.bad .km{color:#b91c1c;font-weight:600}
 .badge{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:99px}
 .badge.on{background:#d1fae5;color:#065f46}.badge.ok{background:#dbeafe;color:#1e40af}
 .badge.wait{background:#fef3c7;color:#92400e}.badge.bad{background:#fee2e2;color:#b91c1c}
@@ -184,16 +184,20 @@ async function probe(pid,key,k){
    let j=null;if(r.ok){try{j=await r.json()}catch(e){}}
    return{ok:true,models:j?extract(f==='gemini'?'gemini':'x',j):null,raw:null}}catch(e){return{ok:false,net:true}}}
  if(P[pid].nolist)return{ok:true,models:null};
+ if(pid==='nvidia'){try{const w=await api('https://integrate.api.nvidia.com/v1/chat/completions',{method:'POST',headers:{...hdr(pid,key),'Content-Type':'application/json'},body:'{}'},12000);
+   if(w.status===401||w.status===403){let t='';try{t=await w.text()}catch(e){}return{ok:false,status:w.status,msg:msgOf(t).slice(0,100)}}}catch(e){return{ok:false,net:true}}}
+ if(pid==='huggingface'){try{const w=await api('https://huggingface.co/api/whoami-v2',{headers:hdr(pid,key)},12000);
+   if(!w.ok){let t='';try{t=await w.text()}catch(e){}return{ok:false,status:w.status,msg:msgOf(t).slice(0,100)}}}catch(e){return{ok:false,net:true}}}
  try{const r=await api(listUrl(pid),{headers:hdr(pid,key)},12000);
   if(!(r.ok||r.status===429)){let t='';try{t=await r.text()}catch(e){}return{ok:false,status:r.status,msg:msgOf(t).slice(0,100)}}
   let j=null;try{j=await r.json()}catch(e){}
   const ra=Array.isArray(j)?j:(j&&(j.data||j.models));return{ok:true,models:extract(pid,j),raw:Array.isArray(ra)?ra:null}}catch(e){return{ok:false,net:true}}}
 function guess(k){
  if(k.startsWith('sk-ant-'))return['anthropic'];if(k.startsWith('sk-or-'))return['openrouter'];
- if(k.startsWith('AIza'))return['gemini'];if(k.startsWith('gsk_'))return['groq'];
+ if(k.startsWith('AIza')||k.startsWith('AQ.'))return['gemini'];if(k.startsWith('gsk_'))return['groq'];
  if(k.startsWith('xai-'))return['xai'];if(k.startsWith('pplx-'))return['perplexity'];
  if(k.startsWith('sk-proj-')||k.startsWith('sk-svcacct-'))return['openai'];if(/^[0-9a-f]{32}\.[A-Za-z0-9]{8,}$/.test(k))return['zhipu'];if(k.startsWith('csk-'))return['cerebras'];if(k.startsWith('nvapi-'))return['nvidia'];if(k.startsWith('hf_'))return['huggingface'];if(k.startsWith('fw_'))return['fireworks'];
- return['openai','openrouter','deepseek','mistral','together','groq','xai','cerebras','nvidia','sambanova','fireworks','huggingface','moonshot','cohere','deepinfra','hyperbolic','siliconflow','novita','zhipu','qwen','gemini','anthropic']}
+ return['gemini','anthropic','openai','openrouter','deepseek','mistral','together','groq','xai','cerebras','sambanova','fireworks','moonshot','cohere','deepinfra','hyperbolic','siliconflow','novita','zhipu','qwen','nvidia','huggingface']}
 const DEF_SYS=`You are a world-class senior front-end engineer and UI/UX designer. Reply in the user's language (Bengali if they write Bengali).
 Only when the user clearly asks to build an app, website, game or tool (never for greetings or simple questions): output ONE complete, self-contained HTML file in a single \`\`\`html block (inline CSS and JS, no build step; use a CDN only if truly essential). Never truncate or abbreviate the code. One or two short lines before the code, nothing long after.
 DESIGN QUALITY (mandatory): mobile-first and fully responsive; modern, polished, professional look like a real shipped product; define a harmonious color palette and spacing scale as CSS variables (8px grid); clear type hierarchy with a system font stack (add 'Noto Sans Bengali'); generous whitespace; rounded corners, soft shadows, subtle gradients; tap targets at least 44px; smooth transitions plus hover/active/focus states; style every input, button, table and card (no default browser look); icons via inline SVG or emoji; sensible empty/loading/error states; realistic content (no lorem ipsum); good contrast; support dark mode with prefers-color-scheme.
@@ -201,7 +205,7 @@ CODE QUALITY: the app must work without bugs, validate inputs, and keep state in
 let SYS=DEF_SYS;try{SYS=localStorage.getItem('aic_sys')||DEF_SYS}catch(e){}
 const PRESETS={deepinfra:{n:'DeepInfra',url:'https://api.deepinfra.com/v1/openai'},hyperbolic:{n:'Hyperbolic',url:'https://api.hyperbolic.xyz/v1'},siliconflow:{n:'SiliconFlow',url:'https://api.siliconflow.com/v1'},qwen:{n:'Qwen (Alibaba)',url:'https://dashscope-intl.aliyuncs.com/compatible-mode/v1'},zhipu:{n:'Zhipu GLM',url:'https://open.bigmodel.cn/api/paas/v4'},novita:{n:'Novita',url:'https://api.novita.ai/v3/openai'},github:{n:'GitHub Models',url:'https://models.github.ai/inference'},ollama:{n:'Ollama (লোকাল)',url:'http://localhost:11434/v1'},lmstudio:{n:'LM Studio (লোকাল)',url:'http://localhost:1234/v1'}};
 const hostOf=u=>{try{return new URL(u).hostname}catch(e){return u.slice(0,24)}};
-const MAXM=40;
+const MAXM=300;
 const ver=id=>{const m=id.replace(/-\d{4}-\d{2}-\d{2}|-\d{8}|-\d{4}$/,'').match(/(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
 const sz=id=>{const m=id.match(/(\d+)b(?![a-z])/i);return m?+m[1]:50};
 const T=(r,x)=>r.test(x)?1:0;
@@ -225,7 +229,7 @@ function pick(pid,list,raw){
   return c.length?c.slice(0,MAXM).map(m=>m.id):p.pref.slice(0,1)}
  if(['custom','groq','cerebras','sambanova','nvidia','huggingface','fireworks','moonshot','cohere'].includes(pid)){
   const c=L.filter(x=>!/whisper|tts|guard|embed|orpheus|safeguard|rerank|safety|vision|-vl|clip|parse|retriev|reward|asr|riva|image|diffusion|fuyu|kosmos|neva|paligemma|nemoretriever|moderation/i.test(x));
-  c.sort((a,b)=>sz(b)-sz(a)||ver(b)-ver(a));
+  c.sort((a,b)=>(p.pref.includes(b)-p.pref.includes(a))||sz(b)-sz(a)||ver(b)-ver(a));
   return c.length?c.slice(0,MAXM):p.pref}
  if(pid==='mistral'){
   const o=['mistral-small-latest','mistral-medium-latest','mistral-large-latest','ministral-8b-latest','open-mistral-nemo'].filter(x=>L.includes(x));
@@ -239,7 +243,7 @@ function pick(pid,list,raw){
   return c.length?c.slice(0,MAXM):p.pref}
  return p.pref.filter(x=>!list||list.includes(x)).slice(0,2).concat([]).length?p.pref.filter(x=>!list||list.includes(x)).slice(0,2):p.pref.slice(0,1)}
 
-let freeOnly=true;
+const openK={},scrollK={};let freeOnly=true;
 function isFree(k,m){const p=k.pid;
  if(p==='openrouter')return /:free$/.test(m)||/^openrouter\/(auto|free)/.test(m);
  if(p==='gemini')return !/-pro/.test(m);
@@ -249,7 +253,7 @@ function isFree(k,m){const p=k.pid;
 function units(all){const a=keys.filter(k=>!k.dead&&k.models&&k.models.length),fo=freeOnly&&!all,L=k=>(fo?k.models.filter(m=>isFree(k,m)):k.models),
  mx=Math.max(0,...a.map(k=>L(k).length)),o=[];
  for(let i=0;i<mx;i++)a.forEach(k=>{const l=L(k);if(l[i])o.push({k,model:l[i]})});
- return(o.length||!fo)?o:units(true)}
+ return o}
 const pinId=u=>(u.k.label||u.k.pid)+'|'+u.model;
 function pickUnit(){const n=Date.now(),us=units();if(pin){const p=us.find(u=>pinId(u)===pin&&(cool[ukey(u)]||0)<=n);if(p)return p}return us.find(u=>(cool[ukey(u)]||0)<=n)||null}
 function refreshSel(){const us=units(),sig=us.map(pinId).join(',')+'#'+pin+'#'+freeOnly;if(sig===selSig)return;selSig=sig;
@@ -689,7 +693,7 @@ function render(){
  else if(!okn){a.textContent='● কানেক্ট নেই';a.className='pill bad'}
  else if(cur){a.textContent='● '+label(cur);a.className='pill ok'}
  else{const w=Object.values(cool).filter(t=>t>now);a.textContent='⏳ সব লিমিটে'+(w.length?' · '+Math.ceil((Math.min(...w)-now)/1000)+'s':'');a.className='pill wait'}
- $('kl').innerHTML=keys.length?keys.map(k=>{
+ const klH=keys.length?keys.map(k=>{
   let s,c;
   if(k.st==='check'){s='চেক হচ্ছে…';c='check'}
   else if(k.dead||k.st==='bad'){s='❌ কানেক্ট নেই';c='bad'}
@@ -697,10 +701,11 @@ function render(){
    if(!free&&us.length){s='⏳ কানেক্টেড · লিমিট '+Math.ceil(Math.min(...waits)/1000)+'s';c='wait'}
    else if(cur&&cur.k===k){s='✅ কানেক্টেড · ব্যবহার হচ্ছে';c='on'}
    else{s='✅ কানেক্টেড · ব্যাকআপ';c='on'}}
-  return '<div class="kcard '+c+'"><div class="kt"><b>'+nm(k)+'</b><span class="badge '+c+'">'+s+'</span></div><div class="km">'+(c==='bad'&&k.why?esc(k.why):'••••••••••••'+(k.models&&k.models.length?' · '+k.models.length+'টি মডেল: '+k.models.slice(0,2).join(', ')+(k.models.length>2?' …':''):''))+'</div>'+(c==='bad'||c==='check'||!statLine(k)?'':'<div class="tk2">📊 '+statLine(k)+'</div>')+'<button class="del" data-id="'+k.id+'">মুছুন</button></div>'}).join('')
- :'<div class="none">এখনো কোনো Key নেই</div>'}
+  return '<div class="kcard '+c+'"><div class="kt"><b>'+nm(k)+'</b><span class="badge '+c+'">'+s+'</span></div><div class="km">'+(c==='bad'&&k.why?esc(k.why):'••••••••••••')+'</div>'+(()=>{const fm=(k.models||[]).filter(m=>!freeOnly||isFree(k,m));return fm.length?'<div class=\"km\"><details data-dk=\"'+k.id+'\"'+(openK[k.id]?' open':'')+'><summary>'+fm.length+'টি '+(freeOnly?'ফ্রি ':'')+'মডেল — লিস্ট দেখুন / বেছে নিন</summary><div class=\"mlist\" data-lk=\"'+k.id+'\">'+fm.map(m=>'<button class=\"mi'+(pin===pinId({k,model:m})?' sel':'')+'\" data-kid=\"'+k.id+'\" data-pm=\"'+k.models.indexOf(m)+'\">'+esc(m)+'</button>').join('')+'</div></details></div>':(c==='bad'||c==='check'?'':'<div class=\"km\">এই Key-তে ফ্রি মডেল নেই</div>')})()+(c==='bad'||c==='check'||!statLine(k)?'':'<div class="tk2">📊 '+statLine(k)+'</div>')+'<button class="del" data-id="'+k.id+'">মুছুন</button></div>'}).join('')
+ :'<div class="none">এখনো কোনো Key নেই</div>';
+ {const kl=$('kl');if(kl._h!==klH){kl.querySelectorAll('[data-lk]').forEach(e=>{scrollK[e.dataset.lk]=e.scrollTop});kl._h=klH;kl.innerHTML=klH;kl.querySelectorAll('[data-lk]').forEach(e=>{e.scrollTop=scrollK[e.dataset.lk]||0})}}}
 
-$('kl').onclick=e=>{const id=e.target.dataset&&e.target.dataset.id;if(!id)return;keys=keys.filter(k=>k.id!=id);save();render()};
+$('kl').addEventListener('toggle',e=>{const d=e.target.dataset;if(d&&d.dk)openK[d.dk]=e.target.open},true);$('kl').onclick=e=>{const d=e.target.dataset||{};if(d.pm!==undefined){const k=keys.find(x=>x.id==d.kid);if(k){pin=pinId({k,model:k.models[+d.pm]});try{localStorage.setItem('aic_pin',pin)}catch(x){}selSig='';render()}return}const id=d.id;if(!id)return;keys=keys.filter(k=>k.id!=id);save();render()};
 $('add').onclick=addKeys;$('n-chat').onclick=()=>show('chat');$('n-keys').onclick=()=>show('keys');$('send').onclick=send;$('rem').onchange=save;$('msel').onchange=()=>{pin=$('msel').value;try{localStorage.setItem('aic_pin',pin)}catch(e){}selSig=''};$('keyIn').oninput=function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px'};$('sysIn').value=SYS;$('sysIn').oninput=()=>{SYS=$('sysIn').value;try{localStorage.setItem('aic_sys',SYS)}catch(e){}};$('sysReset').onclick=()=>{SYS=DEF_SYS;$('sysIn').value=SYS;try{localStorage.removeItem('aic_sys')}catch(e){}};$('pvx').onclick=()=>{$('pv').hidden=true;$('pvf').srcdoc=''};
 $('recheck').onclick=async()=>{await Promise.all(keys.map(connect));save()};
 let wipeT=0;$('wipe').onclick=function(){if(!wipeT){this.textContent='নিশ্চিত? আবার চাপুন';wipeT=setTimeout(()=>{wipeT=0;this.textContent='সব Key মুছুন'},3000);return}clearTimeout(wipeT);wipeT=0;this.textContent='সব Key মুছুন';keys=[];cool={};save();render()};
